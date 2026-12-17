@@ -3,7 +3,7 @@ defmodule AgentLab.LLM do
   Client for communicating with the language model
   """
 
-  alias AgentLab.LLM.Response
+  alias AgentLab.LLM.{Message, Response}
 
   @default_temperature 0.2
   @default_max_tokens 1024
@@ -14,9 +14,7 @@ defmodule AgentLab.LLM do
   """
   @spec complete(String.t()) :: {:ok, String.t()} | {:error, term()}
   def complete(prompt) when is_binary(prompt) do
-    messages = [
-      %{role: "user", content: prompt}
-    ]
+    messages = [Message.user(prompt)]
 
     with {:ok, response} <- chat(messages) do
       Response.extract_content(response)
@@ -26,7 +24,7 @@ defmodule AgentLab.LLM do
   @doc """
   Sends a list of messages and returns the decoded API response.
   """
-  @spec chat([map()]) :: {:ok, map()} | {:error, term()}
+  @spec chat([Message.t()]) :: {:ok, map()} | {:error, term()}
   def chat(messages) when is_list(messages) do
     payload = build_payload(messages)
 
