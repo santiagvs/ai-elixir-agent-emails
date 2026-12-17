@@ -45,20 +45,20 @@ defmodule AgentLab.LLM.Response do
 
   @spec usage(map()) :: {:ok, map()} | {:error, atom()}
   def usage(%{
-        "usage" => [
-          %{
-            "prompt_tokens" => prompt_tokens,
-            "completion_tokens" => completion_tokens,
-            "total_tokens" => total_tokens
-          }
-          | _
-        ]
-      }) do
+        "usage" => %{
+          "prompt_tokens" => prompt_tokens,
+          "completion_tokens" => completion_tokens,
+          "total_tokens" => total_tokens
+        }
+      })
+      when is_integer(prompt_tokens) and prompt_tokens >= 0 and
+             is_integer(completion_tokens) and completion_tokens >= 0 and
+             is_integer(total_tokens) and total_tokens >= 0 do
     {:ok,
      %{
-       "input_tokens" => prompt_tokens,
-       "output_tokens" => completion_tokens,
-       "total_tokens" => total_tokens
+       input_tokens: prompt_tokens,
+       output_tokens: completion_tokens,
+       total_tokens: total_tokens
      }}
   end
 
