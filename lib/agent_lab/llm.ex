@@ -17,7 +17,7 @@ defmodule AgentLab.LLM do
     messages = [
       %{role: "user", content: prompt}
     ]
-    
+
     with {:ok, response} <- chat(messages) do
       Response.extract_content(response)
     end
@@ -31,16 +31,16 @@ defmodule AgentLab.LLM do
     payload = build_payload(messages)
 
     case Req.post(endpoint(),
-            auth: {:bearer, api_key()},
-            headers: [{"accept", "application/json"}],
-            json: payload,
-            receive_timeout: @receive_timeout,
-            retry: false
-        ) do
+           auth: {:bearer, api_key()},
+           headers: [{"accept", "application/json"}],
+           json: payload,
+           receive_timeout: @receive_timeout,
+           retry: false
+         ) do
       {:ok, %Req.Response{status: 200, body: body}}
       when is_map(body) ->
         {:ok, body}
-      
+
       {:ok, %Req.Response{status: 200}} ->
         {:error, :invalid_response_body}
 
