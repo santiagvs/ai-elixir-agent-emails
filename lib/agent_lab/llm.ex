@@ -24,9 +24,11 @@ defmodule AgentLab.LLM do
   @doc """
   Sends a list of messages and returns the decoded API response.
   """
-  @spec chat([Message.t()]) :: {:ok, map()} | {:error, term()}
-  def chat(messages) when is_list(messages) do
-    payload = build_payload(messages)
+  @spec chat([Message.t()], keyword()) ::
+          {:ok, map()} | {:error, term()}
+  def chat(messages, opts \\ [])
+      when is_list(messages) and is_list(opts) do
+    payload = build_payload(messages, opts)
 
     case Req.post(endpoint(),
            auth: {:bearer, api_key()},
@@ -50,17 +52,43 @@ defmodule AgentLab.LLM do
     end
   end
 
-  defp build_payload(messages) do
-    %{
+  defp build_payload(messages, opts) do
+    payload = %{
       model: model(),
       messages: messages,
-      temperature: @default_temperature,
-      max_tokens: @default_max_tokens,
+      temperature:
+        Keyword.get(
+          opts,
+          :temperature,
+          @default_temperature
+        ),
+      max_tokens:
+        Keyword.get(
+          opts,
+          :max_tokens,
+          @default_max_tokens
+        ),
       stream: false,
       chat_template_kwargs: %{
-        enable_thinking: false
+        enable_thinking:
+          Keyword.get(
+            opts,
+            :enable_thinking,
+            false
+          )
       }
     }
+
+    case Keyword.get(opts, :tools, []) do
+      [] ->
+        payload
+
+      tools ->
+        Map.merge(payload, %{
+          tools: tools,
+          tool_choice: Keyword.get(opts, :tool_choice, "auto")
+        })
+    end
   end
 
   defp endpoint do

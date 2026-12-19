@@ -84,14 +84,38 @@ defmodule AgentLab.LLM.Response do
 
   @spec finish_reason(map()) :: {:ok, String.t()} | {:error, atom()}
   def finish_reason(%{
-    "choices" => [
-      %{"finish_reason" => finish_reason} | _
-    ]
-  }) do
+        "choices" => [
+          %{"finish_reason" => finish_reason} | _
+        ]
+      }) do
     {:ok, finish_reason}
   end
 
   def finish_reason(_response) do
     {:error, :unexpected_response}
+  end
+
+  @doc """
+  Extracts tool calls from the assistant message
+  """
+  @spec tool_calls(map()) :: {:ok, [map()]} | {:error, atom()}
+  def tool_calls(%{
+        "choices" => [
+          %{
+            "finish_reason" => "tool_calls",
+            "message" => %{
+              "role" => "assistant",
+              "tool_calls" => calls
+            }
+          }
+          | _
+        ]
+      })
+      when is_list(calls) and calls != [] do
+    {:ok, calls}
+  end
+
+  def tool_calls(_response) do
+    {:error, :no_tool_calls}
   end
 end
