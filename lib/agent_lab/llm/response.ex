@@ -65,4 +65,33 @@ defmodule AgentLab.LLM.Response do
   def usage(_response) do
     {:error, :usage_not_available}
   end
+
+  @spec message(map()) :: {:ok, map()} | {:error, atom()}
+  def message(%{
+        "choices" => [
+          %{
+            "message" => %{"role" => "assistant"} = message
+          }
+          | _
+        ]
+      }) do
+    {:ok, message}
+  end
+
+  def message(_response) do
+    {:error, :unexpected_response}
+  end
+
+  @spec finish_reason(map()) :: {:ok, String.t()} | {:error, atom()}
+  def finish_reason(%{
+    "choices" => [
+      %{"finish_reason" => finish_reason} | _
+    ]
+  }) do
+    {:ok, finish_reason}
+  end
+
+  def finish_reason(_response) do
+    {:error, :unexpected_response}
+  end
 end

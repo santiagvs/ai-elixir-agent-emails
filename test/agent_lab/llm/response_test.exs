@@ -118,4 +118,108 @@ defmodule AgentLab.LLM.ResponseTest do
                Response.usage(response)
     end
   end
+
+  describe "message/1" do
+    test "extracts the assistant message" do
+      message = %{
+        "role" => "assistant",
+        "content" => "Hello"
+      }
+
+      response = %{
+        "choices" => [
+          %{
+            "finish_reason" => "stop",
+            "message" => message
+          }
+        ]
+      }
+
+      assert Response.message(response) == {:ok, message}
+    end
+
+    test "preserves tool calls and additional fields" do
+      message = %{
+        "role" => "assistant",
+        "content" => nil,
+        "tool_calls" => [
+          %{
+            "id" => "call_001",
+            "type" => "function",
+            "function" => %{
+              "name" => "list_emails",
+              "arguments" => "{\"limit\":5}"
+            }
+          }
+        ],
+        "metadata" => %{"version" => 1}
+      }
+
+      response = %{
+        "choices" => [
+          %{
+            "finish_reason" => "tool_calls",
+            "message" => message
+          }
+        ]
+      }
+
+      assert Response.message(response) == {:ok, message}
+    end
+
+    test "rejects messages with an invalid role" do
+      response = %{
+        "choices" => [
+          %{
+            "message" => %{
+              "role" => "user",
+              "content" => "Hello"
+            }
+          }
+        ]
+      }
+
+      assert Response.message(response) ==
+               {:error, :unexpected_response}
+    end
+
+    test "handles empty choices" do
+      assert Response.message(%{"choices" => []}) ==
+               {:error, :unexpected_response}
+    end
+
+    test "handles missing messages" do
+      assert Response.message(%{"choices" => [%{}]}) ==
+               {:error, :unexpected_response}
+    end
+
+    test "rejects messages that are not maps" do
+      response = %{
+        "choices" => [
+          %{"message" => "Hello"}
+        ]
+      }
+
+      assert Response.message(response) ==
+               {:error, :unexpected_response}
+    end
+
+    test "extracts messages regardless of finish reason" do
+      message = %{
+        "role" => "assistant",
+        "content" => "Incomplete answer..."
+      }
+
+      response = %{
+        "choices" => [
+          %{
+            "finish_reason" => "length",
+            "message" => message
+          }
+        ]
+      }
+
+      assert Response.message(response) == {:ok, message}
+    end
+  end
 end
