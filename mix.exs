@@ -21,7 +21,8 @@ defmodule AgentLab.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:req, "~> 0.7.5"}
+      {:req, "~> 0.7.5"},
+      {:mox, "~> 1.3.2", only: :test}
     ]
   end
 end
