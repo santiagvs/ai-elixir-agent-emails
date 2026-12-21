@@ -3,19 +3,23 @@ defmodule AgentLab.Tools.ListEmails do
   Lists the most recent e-mails available in the inbox
   """
 
+  @behaviour AgentLab.Tools.Tool
+
   alias AgentLab.Email.Mock
 
   @max_emails 50
 
-  @doc """
-  Returns the tool definition for the LLM
-  """
-  @spec definition() :: map()
+  @impl true
+  def name do
+    "list_emails"
+  end
+
+  @impl true
   def definition do
     %{
       type: "function",
       function: %{
-        name: "list_emails",
+        name: name(),
         description: """
         Lists the most recent e-mails from the user's inbox.
         Returns the sender, subject, body and received date.
@@ -39,10 +43,7 @@ defmodule AgentLab.Tools.ListEmails do
     }
   end
 
-  @doc """
-  Executes the tool using validated arguments
-  """
-  @spec execute(map()) :: {:ok, [map()]} | {:error, atom()}
+  @impl true
   def execute(%{"limit" => limit} = arguments)
       when is_integer(limit) and
              limit in 1..@max_emails and
