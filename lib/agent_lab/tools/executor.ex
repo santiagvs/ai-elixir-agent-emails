@@ -20,14 +20,16 @@ defmodule AgentLab.Tools.Executor do
   end
 
   @doc """
-  Execute multiple tool calls sequentially
+  Execute multiple tool calls sequentially.
+
+  Stops at the first error without undoing previous executions.
   """
   @spec execute_all([map()], Registry.t()) ::
           {:ok, [Message.t()]} | {:error, term()}
   def execute_all(calls, %Registry{} = registry)
       when is_list(calls) do
     result =
-      Enum.reduce_while(calls, {:ok, []}, fn raw_call, acc ->
+      Enum.reduce_while(calls, {:ok, []}, fn raw_call, {:ok, acc} ->
         case execute(raw_call, registry) do
           {:ok, message} ->
             {:cont, {:ok, [message | acc]}}
