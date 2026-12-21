@@ -1,10 +1,11 @@
 defmodule AgentLab.Tools.RegistryTest do
   use ExUnit.Case, async: true
 
-  alias AgentLab.Tools.{
-    ListEmails,
-    Registry
-  }
+  import Mox
+
+  alias AgentLab.Tools.{Registry, SecondToolMock, ToolMock}
+
+  setup :verify_on_exit!
 
   describe "new/1" do
     test "creates an empty registry" do
@@ -13,71 +14,83 @@ defmodule AgentLab.Tools.RegistryTest do
       assert Registry.names(registry) == []
     end
 
-    test "creates a registry with multiple tools" do
-      registry =
-        Registry.new([
-          ListEmails
-        ])
+    test "creates a registry with multiple tools and lists their names in order" do
+      expect(ToolMock, :name, fn -> "first_tool" end)
+      expect(SecondToolMock, :name, fn -> "second_tool" end)
 
-      assert Registry.names(registry) == [
-               "list_emails"
-             ]
+      registry = Registry.new([SecondToolMock, ToolMock])
+
+      assert Registry.names(registry) == ["first_tool", "second_tool"]
     end
   end
 
   describe "register/2" do
     test "registers a new tool" do
+      expect(ToolMock, :name, fn -> "first_tool" end)
+
       registry =
         Registry.new()
-        |> Registry.register(ListEmails)
+        |> Registry.register(ToolMock)
 
-      assert Registry.names(registry) == ["list_emails"]
+      assert Registry.fetch(registry, "first_tool") == {:ok, ToolMock}
     end
 
     test "does not mutate the original registry" do
-      original = Registry.new()
+      expect(ToolMock, :name, fn -> "first_tool" end)
+      expect(SecondToolMock, :name, fn -> "second_tool" end)
 
-      updated = Registry.register(original, ListEmails)
+      original = Registry.new([ToolMock])
+      updated = Registry.register(original, SecondToolMock)
 
-      assert Registry.names(original) == []
-      assert Registry.names(updated) == ["list_emails"]
+      assert Registry.names(original) == ["first_tool"]
+      assert Registry.names(updated) == ["first_tool", "second_tool"]
     end
 
     test "rejects duplicate tool names" do
-      registry = Registry.new([ListEmails])
+      expect(ToolMock, :name, fn -> "first_tool" end)
+      expect(SecondToolMock, :name, fn -> "first_tool" end)
 
-      assert_raise ArgumentError, fn ->
-        Registry.register(registry, ListEmails)
+      registry = Registry.new([ToolMock])
+
+      assert_raise ArgumentError, "tool already registered: first_tool", fn ->
+        Registry.register(registry, SecondToolMock)
       end
     end
   end
 
   describe "fetch/2" do
     test "fetches a registered tool" do
-      registry = Registry.new([ListEmails])
+      expect(ToolMock, :name, fn -> "first_tool" end)
+      expect(SecondToolMock, :name, fn -> "second_tool" end)
 
-      assert Registry.fetch(registry, "list_emails") ==
-               {:ok, ListEmails}
+      registry = Registry.new([ToolMock, SecondToolMock])
+
+      assert Registry.fetch(registry, "first_tool") == {:ok, ToolMock}
+      assert Registry.fetch(registry, "second_tool") == {:ok, SecondToolMock}
     end
 
     test "rejects unknown tools" do
-      registry = Registry.new([ListEmails])
+      expect(ToolMock, :name, fn -> "first_tool" end)
 
-      assert Registry.fetch(registry, "delete_emails") ==
-               {:error, :unknown_tool}
+      registry = Registry.new([ToolMock])
+
+      assert Registry.fetch(registry, "missing_tool") == {:error, :unknown_tool}
     end
   end
 
   describe "definitions/1" do
-    test "returns the definitions of registered tools" do
-      registry =
-        Registry.new([
-          ListEmails
-        ])
+    test "returns the definitions of registered tools sorted by tool name" do
+      first_definition = %{type: "function", function: %{name: "first_tool"}}
+      second_definition = %{type: "function", function: %{name: "second_tool"}}
 
-      assert Registry.definitions(registry) == [
-               ListEmails.definition()
-             ]
+      expect(ToolMock, :name, fn -> "first_tool" end)
+      expect(SecondToolMock, :name, fn -> "second_tool" end)
+      expect(ToolMock, :definition, fn -> first_definition end)
+      expect(SecondToolMock, :definition, fn -> second_definition end)
+
+      registry = Registry.new([SecondToolMock, ToolMock])
+
+      assert Registry.definitions(registry) == [first_definition, second_definition]
     end
 
     test "returns an empty list for an empty registry" do

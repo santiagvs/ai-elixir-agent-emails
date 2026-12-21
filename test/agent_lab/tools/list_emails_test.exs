@@ -3,14 +3,23 @@ defmodule AgentLab.Tools.ListEmailsTest do
 
   alias AgentLab.Tools.ListEmails
 
+  test "name/0 returns the registered tool name" do
+    assert ListEmails.name() == "list_emails"
+  end
+
   describe "definition/0" do
-    test "returns the tool definition" do
+    test "describes the allowed limit and rejects extra arguments" do
       assert %{
                type: "function",
                function: %{
                  name: "list_emails",
                  parameters: %{
-                   required: ["limit"]
+                   type: "object",
+                   properties: %{
+                     limit: %{type: "integer", minimum: 1, maximum: 50}
+                   },
+                   required: ["limit"],
+                   additionalProperties: false
                  }
                }
              } = ListEmails.definition()
@@ -18,6 +27,10 @@ defmodule AgentLab.Tools.ListEmailsTest do
   end
 
   describe "execute/1" do
+    test "accepts the minimum limit" do
+      assert {:ok, [%{id: "email_001"}]} = ListEmails.execute(%{"limit" => 1})
+    end
+
     test "returns the requested number of e-mails" do
       assert {:ok, emails} =
                ListEmails.execute(%{"limit" => 3})
