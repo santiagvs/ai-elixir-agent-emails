@@ -221,5 +221,16 @@ defmodule AgentLab.LLM.ResponseTest do
 
       assert Response.message(response) == {:ok, message}
     end
+
+    test "rejects invalid finish reasons" do
+      response = %{
+        "choices" => [
+          %{"finish_reason" => nil}
+        ]
+      }
+
+      assert Response.finish_reason(response) ==
+               {:error, :unexpected_response}
+    end
   end
 end

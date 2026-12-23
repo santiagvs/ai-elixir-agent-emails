@@ -3,6 +3,8 @@ defmodule AgentLab.LLM do
   Client for communicating with the language model
   """
 
+  @behaviour AgentLab.LLM.Client
+
   alias AgentLab.LLM.{Message, Response}
 
   @default_temperature 0.2
@@ -24,8 +26,7 @@ defmodule AgentLab.LLM do
   @doc """
   Sends a list of messages and returns the decoded API response.
   """
-  @spec chat([Message.t()], keyword()) ::
-          {:ok, map()} | {:error, term()}
+  @impl true
   def chat(messages, opts \\ [])
       when is_list(messages) and is_list(opts) do
     payload = build_payload(messages, opts)

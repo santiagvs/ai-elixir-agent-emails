@@ -87,7 +87,8 @@ defmodule AgentLab.LLM.Response do
         "choices" => [
           %{"finish_reason" => finish_reason} | _
         ]
-      }) do
+      }
+    ) when is_binary(finish_reason) do
     {:ok, finish_reason}
   end
 
